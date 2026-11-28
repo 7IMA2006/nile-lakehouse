@@ -1,0 +1,7 @@
+nile_lakehouse:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('NILE_DUCKDB_PATH', '../data/lakehouse.duckdb') }}"
+      threads: 4

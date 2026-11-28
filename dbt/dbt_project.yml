@@ -1,0 +1,15 @@
+name: nile_lakehouse
+version: 1.0.0
+profile: nile_lakehouse
+
+model-paths: ["models"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  nile_lakehouse:
+    staging:
+      +schema: silver
+      +materialized: view
+    marts:
+      +schema: gold
+      +materialized: table

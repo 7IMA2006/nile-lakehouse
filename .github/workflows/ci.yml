@@ -1,0 +1,26 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Generate sample bronze data
+        run: PYTHONPATH=src python -m nile_lakehouse.ingest.sample_data --rows 20000
+      - name: Load bronze into DuckDB
+        run: PYTHONPATH=src python -m nile_lakehouse.load
+      - name: Build silver and gold with dbt
+        run: dbt build --project-dir dbt --profiles-dir dbt
+      - name: Run unit tests
+        run: PYTHONPATH=src pytest tests/ -q

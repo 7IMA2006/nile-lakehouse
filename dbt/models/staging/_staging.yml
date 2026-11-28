@@ -1,0 +1,30 @@
+version: 2
+
+sources:
+  - name: bronze
+    schema: bronze
+    tables:
+      - name: yellow_trips
+        description: Raw NYC TLC yellow taxi trips, one row per trip.
+      - name: taxi_zones
+        description: TLC zone lookup (LocationID -> borough/zone).
+
+models:
+  - name: stg_yellow_trips
+    description: Cleaned and typed yellow taxi trips.
+    columns:
+      - name: trip_id
+        tests: [not_null, unique]
+      - name: pickup_date
+        tests: [not_null]
+      - name: payment_type
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5, 6]
+      - name: fare_amount
+        tests: [not_null]
+      - name: pickup_location_id
+        tests:
+          - relationships:
+              to: ref('stg_taxi_zones')
+              field: location_id

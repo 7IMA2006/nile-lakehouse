@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: daily_revenue
+    description: One row per pickup date with trip and revenue aggregates.
+    columns:
+      - name: pickup_date
+        tests: [not_null, unique]
+  - name: zone_performance
+    description: One row per pickup zone with volume and revenue stats.
+    columns:
+      - name: pickup_location_id
+        tests: [not_null, unique]

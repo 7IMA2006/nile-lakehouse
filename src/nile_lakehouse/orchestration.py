@@ -7,7 +7,7 @@ import duckdb
 from nile_lakehouse.config import REPO_ROOT, DUCKDB_PATH, BRONZE_DIR
 from nile_lakehouse.ingest.sample_data import generate_trips, generate_zones
 from nile_lakehouse.load import load_bronze
-from nile_lakehouse.delta import export_delta
+from nile_lakehouse.delta import export_delta, publish_bundle
 
 
 def quality_gate(path=DUCKDB_PATH):
@@ -41,8 +41,8 @@ def validated_marts():
 
 @asset(deps=[validated_marts])
 def delta_snapshots():
-    versions=export_delta()
-    return MaterializeResult(metadata={'tables':len(versions),'snapshots':str(versions)})
+    manifest=publish_bundle()
+    return MaterializeResult(metadata={'run_id':manifest['run_id'],'tables':len(manifest['tables'])})
 
 assets=[sample_source,bronze,silver_gold,validated_marts,delta_snapshots]
 defs=Definitions(assets=assets)

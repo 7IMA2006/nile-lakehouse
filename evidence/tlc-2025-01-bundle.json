@@ -1,0 +1,37 @@
+{
+  "run_id": "8e0be468-3678-4c64-8eb2-d61c0017bd2b",
+  "tables": {
+    "bronze.taxi_zones": {
+      "version": 0,
+      "rows": 265
+    },
+    "bronze.yellow_trips": {
+      "version": 0,
+      "rows": 3475226
+    },
+    "gold.daily_revenue": {
+      "version": 0,
+      "rows": 31
+    },
+    "gold.zone_performance": {
+      "version": 0,
+      "rows": 251
+    },
+    "silver.rejected_trips": {
+      "version": 0,
+      "rows": 658883
+    },
+    "silver.stg_taxi_zones": {
+      "version": 0,
+      "rows": 265
+    },
+    "silver.stg_yellow_trips": {
+      "version": 0,
+      "rows": 2816343
+    },
+    "silver.trip_quality": {
+      "version": 0,
+      "rows": 3475226
+    }
+  }
+}

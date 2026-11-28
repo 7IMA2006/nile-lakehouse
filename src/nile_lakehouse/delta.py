@@ -9,6 +9,7 @@ def export_delta(db_path=DUCKDB_PATH, delta_root=None):
     root = Path(delta_root or DATA_DIR / 'delta')
     results = {}
     with duckdb.connect(str(db_path), read_only=True) as con:
+        con.execute('BEGIN TRANSACTION')
         tables = con.execute("select table_schema,table_name from information_schema.tables where table_schema in ('bronze','silver','gold') order by 1,2").fetchall()
         for schema, name in tables:
             table = con.execute(f'SELECT * FROM "{schema}"."{name}"').to_arrow_table()
@@ -20,3 +21,26 @@ def export_delta(db_path=DUCKDB_PATH, delta_root=None):
 
 if __name__ == '__main__':
     print(export_delta())
+
+
+def publish_bundle(db_path=DUCKDB_PATH, publication_root=None):
+    """Publish an immutable all-table bundle; move current.json only after success.
+
+    Local filesystem single-publisher protocol, not a distributed catalog transaction.
+    """
+    import json,os,shutil,uuid
+    root=Path(publication_root or DATA_DIR/'published');root.mkdir(parents=True,exist_ok=True)
+    run_id=str(uuid.uuid4());bundle=root/run_id
+    try:
+        # Hold one read transaction across table exports so all tables share a DB snapshot.
+        versions=export_delta(db_path,bundle)
+        manifest={'run_id':run_id,'tables':versions}
+        (bundle/'manifest.json').write_text(json.dumps(manifest,indent=2))
+        temp=root/(run_id+'.current.tmp')
+        temp.write_text(json.dumps(manifest,indent=2))
+        os.replace(temp,root/'current.json')
+        return manifest
+    except BaseException:
+        shutil.rmtree(bundle,ignore_errors=True)
+        (root/(run_id+'.current.tmp')).unlink(missing_ok=True)
+        raise

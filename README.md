@@ -115,3 +115,9 @@ python -m nile_lakehouse.delta
 ```
 
 Do not use `make orchestrate` for this run: its first asset deliberately creates synthetic data. The full-month run calls each component explicitly. Source data is not redistributed in Git. See `docs/DATA_SOURCES.md` for access terms and limitations. This is a correctness run on one month, not a scale or performance benchmark.
+
+## All-table publication boundary
+
+Dagster now publishes a new immutable bundle under `data/published/<run-id>/` and replaces `current.json` only after all Delta tables and the bundle manifest have been written. Readers must load `current.json` once and use only that run's table paths. A failed second-table export leaves the previous pointer unchanged, verified by failure injection. Older bundles are retained for rollback. All exports use one DuckDB read transaction. The real January dataset was exported through this path, with its manifest committed in `evidence/tlc-2025-01-bundle.json`.
+
+This is a local single-publisher filesystem protocol, NOT a distributed catalog transaction or crash-durability guarantee. Atomic rename requires the same local filesystem. Power loss, fsync durability, multiple competing publishers, cleanup/retention and remote object-store pointer semantics are not tested. A killed process can leave an unreferenced incomplete run directory, which readers must ignore. Direct `export_delta`/`make delta` remains available for per-table version demonstrations but does not offer an all-table publication boundary. Nine local tests pass.

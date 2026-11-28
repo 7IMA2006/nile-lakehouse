@@ -78,8 +78,9 @@ pickup zone exists in the zone lookup.
 
 ## Roadmap
 
-- [ ] Delta Lake storage (delta-rs) with time travel
-- [ ] Dagster orchestration with schedules and partitions
+- [x] Delta Lake snapshots of every layer, with tested time travel
+- [x] Dagster asset orchestration with fail-closed quality gates
+- [ ] Dagster schedules and partitions
 - [ ] Great Expectations / dbt-expectations suites
 - [ ] Docker Compose for one-command setup
 - [ ] Streaming ingestion (Redpanda + Kafka consumer)
@@ -87,3 +88,9 @@ pickup zone exists in the zone lookup.
 ## License
 
 MIT - see [LICENSE](LICENSE).
+
+## Delta Lake and orchestration
+
+Run `make orchestrate` to materialize five Dagster assets: sample_source -> bronze -> silver_gold -> validated_marts -> delta_snapshots. `dbt build` must pass, then a second gate checks non-empty marts, gold/silver count reconciliation, and invalid trip rows. A failure blocks Delta publication. The default orchestration uses clearly labelled synthetic data.
+
+Delta snapshots are stored under `data/delta/{bronze,silver,gold}/`. Each overwrite creates a new transaction-log version. `tests/test_delta.py` verifies version 0 can still be read after version 1 is written and verifies that invalid rows fail the gate. `make delta` exports an existing DuckDB pipeline without generating sample data. DuckDB remains the query engine; this is not a distributed Spark implementation.

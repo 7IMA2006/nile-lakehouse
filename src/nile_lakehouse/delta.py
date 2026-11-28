@@ -1,0 +1,22 @@
+"""Version every bronze/silver/gold table as a Delta Lake snapshot."""
+from pathlib import Path
+import duckdb
+from deltalake import DeltaTable, write_deltalake
+from nile_lakehouse.config import DATA_DIR, DUCKDB_PATH
+
+
+def export_delta(db_path=DUCKDB_PATH, delta_root=None):
+    root = Path(delta_root or DATA_DIR / 'delta')
+    results = {}
+    with duckdb.connect(str(db_path), read_only=True) as con:
+        tables = con.execute("select table_schema,table_name from information_schema.tables where table_schema in ('bronze','silver','gold') order by 1,2").fetchall()
+        for schema, name in tables:
+            table = con.execute(f'SELECT * FROM "{schema}"."{name}"').to_arrow_table()
+            dest = root / schema / name
+            write_deltalake(str(dest), table, mode='overwrite', schema_mode='overwrite')
+            dt = DeltaTable(str(dest))
+            results[f'{schema}.{name}'] = {'version': dt.version(), 'rows': table.num_rows}
+    return results
+
+if __name__ == '__main__':
+    print(export_delta())

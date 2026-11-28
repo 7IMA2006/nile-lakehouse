@@ -24,3 +24,5 @@ jobs:
         run: dbt build --project-dir dbt --profiles-dir dbt
       - name: Run unit tests
         run: PYTHONPATH=src pytest tests/ -q
+      - name: Materialize Dagster assets with quality gates and Delta snapshots
+        run: PYTHONPATH=src python -m nile_lakehouse.orchestration

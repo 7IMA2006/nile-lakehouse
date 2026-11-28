@@ -26,3 +26,9 @@ dash:
 
 test:
 	pytest tests/ -q
+
+orchestrate:
+	python -m nile_lakehouse.orchestration
+
+delta:
+	python -m nile_lakehouse.delta

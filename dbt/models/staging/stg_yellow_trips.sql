@@ -1,15 +1,12 @@
 with raw as (
-    select * from {{ source('bronze', 'yellow_trips') }}
+    select * from {{ ref('trip_quality') }}
 ),
 
 cleaned as (
     select
-        md5(
-            coalesce(cast("VendorID" as varchar), '') || '|' ||
-            coalesce(cast(tpep_pickup_datetime as varchar), '') || '|' ||
-            coalesce(cast("PULocationID" as varchar), '') || '|' ||
-            coalesce(cast("DOLocationID" as varchar), '')
-        ) as trip_id,
+        md5(source_file || ':' || cast(source_row_number as varchar)) as trip_id,
+        source_file,
+        source_row_number,
         cast("VendorID" as integer) as vendor_id,
         cast(tpep_pickup_datetime as timestamp) as pickup_datetime,
         cast(tpep_dropoff_datetime as timestamp) as dropoff_datetime,
@@ -34,11 +31,7 @@ cleaned as (
             else 0
         end as tip_pct
     from raw
-    where
-        fare_amount >= 0
-        and trip_distance > 0
-        and coalesce(passenger_count, 0) > 0
-        and tpep_dropoff_datetime > tpep_pickup_datetime
+    where rejection_reason is null
 )
 
 select * from cleaned

@@ -21,7 +21,10 @@ def load_bronze() -> None:
         con.execute(
             f"""
             CREATE OR REPLACE TABLE bronze.yellow_trips AS
-            SELECT * FROM read_parquet('{trips_glob}', union_by_name = true)
+            SELECT * EXCLUDE(filename,file_row_number),
+              regexp_extract(filename, '[^/]+$') AS source_file,
+              file_row_number AS source_row_number
+            FROM read_parquet('{trips_glob}', union_by_name = true, filename=true, file_row_number=true)
             """
         )
         con.execute(

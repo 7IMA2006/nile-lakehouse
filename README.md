@@ -94,3 +94,24 @@ MIT - see [LICENSE](LICENSE).
 Run `make orchestrate` to materialize five Dagster assets: sample_source -> bronze -> silver_gold -> validated_marts -> delta_snapshots. `dbt build` must pass, then a second gate checks non-empty marts, gold/silver count reconciliation, and invalid trip rows. A failure blocks Delta publication. The default orchestration uses clearly labelled synthetic data.
 
 Delta snapshots are stored under `data/delta/{bronze,silver,gold}/`. Each overwrite creates a new transaction-log version. `tests/test_delta.py` verifies version 0 can still be read after version 1 is written and verifies that invalid rows fail the gate. `make delta` exports an existing DuckDB pipeline without generating sample data. DuckDB remains the query engine; this is not a distributed Spark implementation.
+
+
+## Verified full-month run (28 November 2026)
+
+Ran the official January 2025 NYC TLC yellow-taxi file, not a sample: **3,475,226 raw trips** and **265 zones**. The complete run passes 17 dbt nodes (6 models and 11 data tests), the Dagster quality-gate function, and Delta export. It produced **2,816,343 accepted trips**, **658,883 quarantined trips**, 31 daily rows and 251 pickup-zone aggregates. See `evidence/` for source SHA-256, byte counts, exact rejection counts and actual dbt output.
+
+This exposed two defects hidden by sample data: the original trip hash collided for legitimate repeated records, and out-of-month source rows produced 33 days. IDs now use source filename plus physical row number. This is stable only for the same immutable source bytes, not a universal business ID. Out-of-month records are quarantined. No raw row is silently discarded: a dbt test reconciles bronze = accepted + rejected. Quarantine retains source values and a prioritized reason. Missing passenger counts are excluded by the current analytics contract, not asserted to be fraudulent trips. This removes many valid-looking records and may bias the aggregates; change the documented contract before using this for a business decision.
+
+Use an isolated real-data directory so `make sample` cannot overwrite it:
+
+```bash
+export NILE_DATA_DIR=/tmp/nile-real
+export NILE_DUCKDB_PATH=/tmp/nile-real/lakehouse.duckdb
+export PYTHONPATH=src
+python -m nile_lakehouse.ingest.download --months 2025-01
+python -m nile_lakehouse.load
+python -m dbt.cli.main build --project-dir dbt --profiles-dir dbt
+python -m nile_lakehouse.delta
+```
+
+Do not use `make orchestrate` for this run: its first asset deliberately creates synthetic data. The full-month run calls each component explicitly. Source data is not redistributed in Git. See `docs/DATA_SOURCES.md` for access terms and limitations. This is a correctness run on one month, not a scale or performance benchmark.

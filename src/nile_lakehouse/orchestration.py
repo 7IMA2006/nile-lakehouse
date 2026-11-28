@@ -1,6 +1,7 @@
 """Dagster asset graph. Quality failures stop gold publication to Delta."""
 import os
 import subprocess
+import sys
 from dagster import asset, Definitions, Failure, MaterializeResult, materialize
 import duckdb
 from nile_lakehouse.config import REPO_ROOT, DUCKDB_PATH, BRONZE_DIR
@@ -32,7 +33,7 @@ def bronze():
 @asset(deps=[bronze])
 def silver_gold():
     env = dict(os.environ, NILE_DUCKDB_PATH=str(DUCKDB_PATH))
-    subprocess.run(['dbt','build','--project-dir','dbt','--profiles-dir','dbt'],cwd=REPO_ROOT,env=env,check=True)
+    subprocess.run([sys.executable,'-m','dbt.cli.main','build','--project-dir','dbt','--profiles-dir','dbt'],cwd=REPO_ROOT,env=env,check=True)
 
 @asset(deps=[silver_gold])
 def validated_marts():

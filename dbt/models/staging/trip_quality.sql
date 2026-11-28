@@ -1,0 +1,10 @@
+-- One prioritized reason per rejected source row. Retain raw values for audit.
+select *, case
+    when tpep_pickup_datetime is null or tpep_dropoff_datetime is null then 'missing_timestamp'
+    when strftime(tpep_pickup_datetime, '%Y-%m') != regexp_extract(source_file, '[0-9]{4}-[0-9]{2}') then 'outside_source_month'
+    when fare_amount is null or fare_amount < 0 then 'invalid_fare'
+    when trip_distance is null or trip_distance <= 0 then 'invalid_distance'
+    when coalesce(passenger_count, 0) <= 0 then 'missing_or_invalid_passengers'
+    when tpep_dropoff_datetime <= tpep_pickup_datetime then 'invalid_duration'
+    else null end as rejection_reason
+from {{ source('bronze','yellow_trips') }}

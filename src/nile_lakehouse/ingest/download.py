@@ -6,6 +6,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import re
 
 import requests
 
@@ -20,9 +21,11 @@ def fetch(url: str, dest) -> None:
     print(f"downloading {url}")
     with requests.get(url, stream=True, timeout=120) as r:
         r.raise_for_status()
-        with open(dest, "wb") as fh:
+        partial = dest.with_suffix(dest.suffix + ".partial")
+        with open(partial, "wb") as fh:
             for chunk in r.iter_content(chunk_size=1 << 20):
                 fh.write(chunk)
+        partial.replace(dest)
     print(f"saved -> {dest}")
 
 
@@ -31,6 +34,8 @@ def main() -> None:
     parser.add_argument("--months", nargs="+", required=True, help="YYYY-MM list")
     args = parser.parse_args()
 
+    if any(not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", month) for month in args.months):
+        parser.error("months must use YYYY-MM with a valid month")
     fetch(NYC_ZONES_URL, BRONZE_DIR / "taxi_zone_lookup.csv")
     for month in args.months:
         fetch(

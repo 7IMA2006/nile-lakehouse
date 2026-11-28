@@ -1,0 +1,48 @@
+/usr/lib/python3.10/runpy.py:126: RuntimeWarning: 'dbt.cli.main' found in sys.modules after import of package 'dbt.cli', but prior to execution of 'dbt.cli.main'; this may result in unpredictable behaviour
+  warn(RuntimeWarning(msg))
+21:41:36  Running with dbt=1.12.7
+21:41:37  Registered adapter: duckdb=1.11.1
+21:41:38  Found 6 models, 11 data tests, 2 sources, 513 macros
+21:41:38  
+21:41:38  Concurrency: 4 threads (target='dev')
+21:41:38  
+21:41:38  1 of 17 START sql view model silver.stg_taxi_zones ............................. [RUN]
+21:41:38  2 of 17 START sql view model silver.trip_quality ............................... [RUN]
+21:41:38  2 of 17 OK created sql view model silver.trip_quality .......................... [OK in 0.13s]
+21:41:38  1 of 17 OK created sql view model silver.stg_taxi_zones ........................ [OK in 0.14s]
+21:41:38  3 of 17 START sql view model silver.rejected_trips ............................. [RUN]
+21:41:38  4 of 17 START sql view model silver.stg_yellow_trips ........................... [RUN]
+21:41:38  3 of 17 OK created sql view model silver.rejected_trips ........................ [OK in 0.05s]
+21:41:38  4 of 17 OK created sql view model silver.stg_yellow_trips ...................... [OK in 0.05s]
+21:41:38  5 of 17 START test accepted_values_stg_yellow_trips_payment_type__0__1__2__3__4__5__6  [RUN]
+21:41:38  6 of 17 START test not_null_stg_yellow_trips_fare_amount ....................... [RUN]
+21:41:38  7 of 17 START test not_null_stg_yellow_trips_pickup_date ....................... [RUN]
+21:41:38  8 of 17 START test not_null_stg_yellow_trips_trip_id ........................... [RUN]
+21:41:39  6 of 17 PASS not_null_stg_yellow_trips_fare_amount ............................. [PASS in 0.12s]
+21:41:39  9 of 17 START test relationships_stg_yellow_trips_pickup_location_id__location_id__ref_stg_taxi_zones_  [RUN]
+21:41:39  7 of 17 PASS not_null_stg_yellow_trips_pickup_date ............................. [PASS in 0.15s]
+21:41:39  10 of 17 START test source_reconciliation ...................................... [RUN]
+21:41:40  5 of 17 PASS accepted_values_stg_yellow_trips_payment_type__0__1__2__3__4__5__6  [PASS in 1.69s]
+21:41:40  11 of 17 START test unique_stg_yellow_trips_trip_id ............................ [RUN]
+21:41:40  9 of 17 PASS relationships_stg_yellow_trips_pickup_location_id__location_id__ref_stg_taxi_zones_  [PASS in 1.59s]
+21:41:41  8 of 17 PASS not_null_stg_yellow_trips_trip_id ................................. [PASS in 2.53s]
+21:41:41  10 of 17 PASS source_reconciliation ............................................ [PASS in 2.43s]
+21:41:43  11 of 17 PASS unique_stg_yellow_trips_trip_id .................................. [PASS in 2.63s]
+21:41:43  12 of 17 START sql table model gold.daily_revenue .............................. [RUN]
+21:41:43  13 of 17 START sql table model gold.zone_performance ........................... [RUN]
+21:41:44  12 of 17 OK created sql table model gold.daily_revenue ......................... [OK in 1.32s]
+21:41:44  14 of 17 START test not_null_daily_revenue_pickup_date ......................... [RUN]
+21:41:44  15 of 17 START test unique_daily_revenue_pickup_date ........................... [RUN]
+21:41:44  14 of 17 PASS not_null_daily_revenue_pickup_date ............................... [PASS in 0.06s]
+21:41:44  15 of 17 PASS unique_daily_revenue_pickup_date ................................. [PASS in 0.06s]
+21:41:44  13 of 17 OK created sql table model gold.zone_performance ...................... [OK in 1.46s]
+21:41:44  16 of 17 START test not_null_zone_performance_pickup_location_id ............... [RUN]
+21:41:44  17 of 17 START test unique_zone_performance_pickup_location_id ................. [RUN]
+21:41:44  16 of 17 PASS not_null_zone_performance_pickup_location_id ..................... [PASS in 0.03s]
+21:41:44  17 of 17 PASS unique_zone_performance_pickup_location_id ....................... [PASS in 0.03s]
+21:41:44  
+21:41:44  Finished running 2 table models, 11 data tests, 4 view models in 0 hours 0 minutes and 6.19 seconds (6.19s).
+21:41:44  
+21:41:44  Completed successfully
+21:41:44  
+21:41:44  Done. PASS=17 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=17

@@ -34,6 +34,7 @@ def publish_bundle(db_path=DUCKDB_PATH, publication_root=None):
     try:
         # Hold one read transaction across table exports so all tables share a DB snapshot.
         versions=export_delta(db_path,bundle)
+        if not versions:raise ValueError('Cannot publish an empty bundle')
         manifest={'run_id':run_id,'tables':versions}
         (bundle/'manifest.json').write_text(json.dumps(manifest,indent=2))
         temp=root/(run_id+'.current.tmp')

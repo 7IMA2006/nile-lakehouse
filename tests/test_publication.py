@@ -31,3 +31,10 @@ def test_failed_second_table_does_not_move_current_pointer(tmp_path,monkeypatch)
     with pytest.raises(RuntimeError):publish_bundle(db,root)
     assert (root/'current.json').read_bytes()==before
     assert sorted(p.name for p in root.iterdir())==sorted([first['run_id'],'current.json'])
+
+def test_empty_database_cannot_publish_current_pointer(tmp_path):
+    db=tmp_path/'empty.db'
+    with duckdb.connect(str(db)):pass
+    root=tmp_path/'published'
+    with pytest.raises(ValueError):publish_bundle(db,root)
+    assert not (root/'current.json').exists()

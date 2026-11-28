@@ -1,0 +1,11 @@
+{
+  "scope": "Actual retained January2025 month after finite total/tip gate, not a new source download",
+  "quality_gate": {
+    "days": 31,
+    "trips": 2816343,
+    "invalid_rows": 0
+  },
+  "new_dbt_assertion": "finite_accepted_monetary",
+  "dbt_nodes_passed": 18,
+  "accepted_rows_affected": 0
+}

@@ -20,5 +20,5 @@ def test_delta_time_travel(tmp_path):
 def test_quality_gate_blocks_invalid(tmp_path):
     db=tmp_path/'test.duckdb'
     with duckdb.connect(str(db)) as con:
-        con.execute('create schema gold; create schema silver; create table gold.daily_revenue as select 1 as total_trips; create table silver.stg_yellow_trips as select -1 as fare_amount, 1 as trip_distance, 1 as trip_minutes')
+        con.execute('create schema gold; create schema silver; create table gold.daily_revenue as select 1 as total_trips; create table silver.stg_yellow_trips as select -1 as fare_amount,12.0 as total_amount,2.0 as tip_amount, 1 as trip_distance, 1 as trip_minutes')
     with pytest.raises(Failure): quality_gate(db)

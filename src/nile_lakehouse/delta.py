@@ -42,6 +42,15 @@ def publish_bundle(db_path=DUCKDB_PATH, publication_root=None):
         os.replace(temp,root/'current.json')
         return manifest
     except BaseException:
-        shutil.rmtree(bundle,ignore_errors=True)
+        # A lost response after rename can mean the bundle is already active.
+        # If the pointer cannot be read, retain rather than destroy uncertain data.
+        try:
+            current=json.loads((root/'current.json').read_text())
+            safe_to_remove=current.get('run_id')!=run_id
+        except FileNotFoundError:
+            safe_to_remove=True
+        except (OSError,ValueError,AttributeError):
+            safe_to_remove=False
+        if safe_to_remove:shutil.rmtree(bundle,ignore_errors=True)
         (root/(run_id+'.current.tmp')).unlink(missing_ok=True)
         raise

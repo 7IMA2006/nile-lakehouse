@@ -38,3 +38,32 @@ def test_empty_database_cannot_publish_current_pointer(tmp_path):
     root=tmp_path/'published'
     with pytest.raises(ValueError):publish_bundle(db,root)
     assert not (root/'current.json').exists()
+
+
+def test_ambiguous_pointer_commit_preserves_active_bundle(tmp_path,monkeypatch):
+    import os
+    db=tmp_path/'db';make_db(db);root=tmp_path/'published'
+    first=publish_bundle(db,root)
+    original=os.replace
+    def commit_then_fail(src,dst):
+        original(src,dst)
+        raise OSError('simulated response loss after rename')
+    monkeypatch.setattr(os,'replace',commit_then_fail)
+    with pytest.raises(OSError):publish_bundle(db,root)
+    active=json.loads((root/'current.json').read_text())
+    assert active['run_id']!=first['run_id']
+    for name,metadata in active['tables'].items():
+        schema,table=name.split('.')
+        assert DeltaTable(str(root/active['run_id']/schema/table)).to_pyarrow_table().num_rows==metadata['rows']
+    assert (root/first['run_id']).is_dir()
+
+
+def test_failed_pointer_replace_preserves_previous_bundle(tmp_path,monkeypatch):
+    import os
+    db=tmp_path/'db';make_db(db);root=tmp_path/'published'
+    first=publish_bundle(db,root)
+    def fail(*args):raise OSError('simulated rename failure')
+    monkeypatch.setattr(os,'replace',fail)
+    with pytest.raises(OSError):publish_bundle(db,root)
+    assert json.loads((root/'current.json').read_text())==first
+    assert sorted(p.name for p in root.iterdir())==sorted([first['run_id'],'current.json'])

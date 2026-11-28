@@ -129,3 +129,13 @@ The real dbt quarantine CASE is now tested directly against NULL, NaN, Infinity,
 Bundle cleanup now re-reads `current.json` after publication errors. A lost rename response must not delete the bundle the pointer already activated. If pointer inspection is unreadable/ambiguous, the candidate is retained for operator inspection rather than destroyed. Failure before rename still preserves the previous pointer and cleans an inactive candidate. Tests inject both pre-rename failure and successful-rename-then-error and reopen the active Delta tables. This remains local, single-publisher behavior, not distributed/power-loss durability.
 
 Dashboard KPIs now aggregate by trips rather than averaging daily averages: average fare is total fares / accepted trips, and the tip indicator is explicitly total tips / fares. Dollar revenue and trip counts use separate charts, not one mixed-unit axis. Both marts are read in one DuckDB read transaction. The dashboard honors `NILE_DUCKDB_PATH`, labels that it reads working DuckDB marts (not the immutable Delta bundle), and warns that quarantined rows are excluded. Actual January 2025 accepted-trip dashboard smoke: 2,816,343 trips, $77,960,577 rounded total revenue, $18.25 average fare, 19.2% aggregate tips/fares. These are filtered-data descriptive metrics, not all TLC trips or a measure of cash tipping behavior.
+
+### Optional pinned source verification
+
+```bash
+PYTHONPATH=src python -m nile_lakehouse.ingest.download --months 2025-01 \
+  --checksum-manifest evidence/tlc-2025-01-source-manifest.json \
+  --output-manifest /tmp/observed-sources.json
+```
+
+The optional reviewed manifest must cover every requested URL. Downloaded bytes and existing files are SHA-256 checked against it; mismatches fail instead of silently skipping a corrupt final file or publishing a bad partial. Without pins, hashes are reported but authenticity is not verified. Observed hashes identify bytes, not publisher endorsement or permission. The committed January manifest was measured in the documented real-month run, not signed by NYC. A publisher update needs deliberate review and new pins, not automatic replacement. Downloads remain single-writer; no resumable transfer or content-schema check is implied. Interrupted/mismatched `.partial` files remain for inspection and are overwritten on the next explicit attempt. Both retained January source files were rehashed successfully against the manifest.

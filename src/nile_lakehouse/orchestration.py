@@ -15,7 +15,7 @@ def quality_gate(path=DUCKDB_PATH):
         rows = con.execute('select count(*) from gold.daily_revenue').fetchone()[0]
         total = con.execute('select sum(total_trips) from gold.daily_revenue').fetchone()[0]
         silver = con.execute('select count(*) from silver.stg_yellow_trips').fetchone()[0]
-        bad = con.execute('select count(*) from silver.stg_yellow_trips where fare_amount<0 or trip_distance<=0 or trip_minutes<=0').fetchone()[0]
+        bad = con.execute('select count(*) from silver.stg_yellow_trips where fare_amount is null or not isfinite(fare_amount) or fare_amount<0 or trip_distance is null or not isfinite(trip_distance) or trip_distance<=0 or trip_minutes is null or not isfinite(trip_minutes) or trip_minutes<=0').fetchone()[0]
     if not rows or not silver or total != silver or bad:
         raise Failure(f'Quality gate failed: days={rows}, gold={total}, silver={silver}, invalid={bad}')
     return {'days':rows,'trips':silver,'invalid_rows':bad}

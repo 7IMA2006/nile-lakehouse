@@ -18,3 +18,17 @@ def test_source_lineage_is_unique_and_repeatable(tmp_path,monkeypatch):
         assert rows==[('yellow_tripdata_2025-01.parquet',0),('yellow_tripdata_2025-01.parquet',1)]
         results.append(rows)
     assert results[0]==results[1]
+
+def test_zone_load_failure_cannot_half_replace_bronze(tmp_path,monkeypatch):
+    import nile_lakehouse.load as mod
+    import pytest
+    bronze=tmp_path/'bronze';bronze.mkdir();db=tmp_path/'lake.db'
+    monkeypatch.setattr(mod,'BRONZE_DIR',bronze);monkeypatch.setattr(mod,'DUCKDB_PATH',db)
+    generate_trips(rows=2).write_parquet(bronze/'yellow_tripdata_2025-01.parquet')
+    generate_zones().write_csv(bronze/'taxi_zone_lookup.csv');mod.load_bronze()
+    generate_trips(rows=5).write_parquet(bronze/'yellow_tripdata_2025-01.parquet')
+    (bronze/'taxi_zone_lookup.csv').unlink()
+    with pytest.raises(duckdb.IOException):mod.load_bronze()
+    with duckdb.connect(str(db)) as c:
+        assert c.execute('select count(*) from bronze.yellow_trips').fetchone()[0]==2
+        assert c.execute('select count(*) from bronze.taxi_zones').fetchone()[0]>0

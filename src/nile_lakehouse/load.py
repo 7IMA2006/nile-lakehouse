@@ -17,6 +17,7 @@ def load_bronze() -> None:
 
     con = duckdb.connect(str(DUCKDB_PATH))
     try:
+        con.execute("BEGIN TRANSACTION")
         con.execute("CREATE SCHEMA IF NOT EXISTS bronze")
         con.execute(
             f"""
@@ -35,8 +36,13 @@ def load_bronze() -> None:
         )
         trips = con.execute("SELECT count(*) FROM bronze.yellow_trips").fetchone()[0]
         zones = con.execute("SELECT count(*) FROM bronze.taxi_zones").fetchone()[0]
+        con.execute("COMMIT")
         print(f"bronze.yellow_trips: {trips} rows")
         print(f"bronze.taxi_zones:   {zones} rows")
+    except BaseException:
+        try:con.execute("ROLLBACK")
+        except duckdb.TransactionException:pass
+        raise
     finally:
         con.close()
 

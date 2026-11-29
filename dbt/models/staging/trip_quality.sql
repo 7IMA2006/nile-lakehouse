@@ -6,7 +6,9 @@ select *, case
     when total_amount is null or not isfinite(total_amount) then 'invalid_total_amount'
     when tip_amount is null or not isfinite(tip_amount) then 'invalid_tip_amount'
     when trip_distance is null or not isfinite(trip_distance) or trip_distance <= 0 then 'invalid_distance'
-    when coalesce(passenger_count, 0) <= 0 then 'missing_or_invalid_passengers'
+    when passenger_count is null or not isfinite(passenger_count)
+         or passenger_count <= 0 or passenger_count > 2147483647
+         or passenger_count != trunc(passenger_count) then 'missing_or_invalid_passengers'
     when tpep_dropoff_datetime <= tpep_pickup_datetime then 'invalid_duration'
     else null end as rejection_reason
 from {{ source('bronze','yellow_trips') }}

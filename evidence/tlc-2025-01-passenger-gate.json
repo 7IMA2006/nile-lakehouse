@@ -1,0 +1,16 @@
+{
+  "scope": "retained January2025 actual source after passenger castability fix",
+  "quality_gate": {
+    "days": 31,
+    "trips": 2816343,
+    "invalid_rows": 0
+  },
+  "dbt_nodes_passed": 18,
+  "rejection_counts": {
+    "missing_or_invalid_passengers": 437077,
+    "invalid_fare": 144118,
+    "invalid_distance": 76442,
+    "outside_source_month": 22,
+    "invalid_duration": 1224
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "days": 31,
+  "trips": 2816343,
+  "invalid_rows": 0,
+  "raw_lines": 3475226,
+  "scope": "actual retained January2025 source reload with parameterized paths and dbt build, not a scale/SLO test",
+  "dbt": "18 nodes passed"
+}

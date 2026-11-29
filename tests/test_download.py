@@ -16,7 +16,7 @@ def test_interrupted_download_never_becomes_complete(tmp_path,monkeypatch):
     dest=tmp_path/'data.parquet'
     with pytest.raises(ConnectionError):fetch('https://example.invalid/data',dest)
     assert not dest.exists()
-    assert dest.with_suffix('.parquet.partial').exists()
+    assert not list(tmp_path.glob('*.partial'))
 
 
 def test_existing_corrupt_file_is_not_silently_accepted(tmp_path,monkeypatch):
@@ -47,3 +47,25 @@ def test_pinned_skip_reports_verified_bytes(tmp_path):
     result=fetch('https://example.invalid/x',dest,sha)
     assert result['sha256']==sha and result['bytes']==4
     assert result['pin_verified'] and not result['downloaded']
+
+
+def test_racing_destination_never_clobbered(tmp_path,monkeypatch):
+    import nile_lakehouse.ingest.download as mod
+    dest=tmp_path/'data'
+    class Response(BrokenResponse):
+        def iter_content(self,chunk_size):
+            yield b'new bytes'
+            dest.write_bytes(b'other winner')
+    monkeypatch.setattr(mod.requests,'get',lambda *a,**kw:Response())
+    with pytest.raises(FileExistsError):fetch('https://example.invalid/data',dest)
+    assert dest.read_bytes()==b'other winner'
+    assert not list(tmp_path.glob('*.partial'))
+
+
+def test_http_failure_cleans_private_staging(tmp_path,monkeypatch):
+    import nile_lakehouse.ingest.download as mod
+    class Response(BrokenResponse):
+        def raise_for_status(self):raise RuntimeError('HTTP failure')
+    monkeypatch.setattr(mod.requests,'get',lambda *a,**kw:Response())
+    with pytest.raises(RuntimeError):fetch('https://example.invalid/data',tmp_path/'data')
+    assert not list(tmp_path.iterdir())

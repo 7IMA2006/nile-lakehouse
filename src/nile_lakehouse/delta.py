@@ -12,6 +12,11 @@ def export_delta(db_path=DUCKDB_PATH, delta_root=None):
         con.execute('BEGIN TRANSACTION')
         tables = con.execute("select table_schema,table_name from information_schema.tables where table_schema in ('bronze','silver','gold') order by 1,2").fetchall()
         for schema, name in tables:
+            # SQL identifiers and filesystem segments are separate contracts.
+            # Arbitrary warehouse names must not escape the publication root.
+            import re
+            if not re.fullmatch('[A-Za-z_][A-Za-z0-9_]*', name):
+                raise ValueError('Unsupported table name for filesystem export')
             table = con.execute(f'SELECT * FROM "{schema}"."{name}"').to_arrow_table()
             dest = root / schema / name
             write_deltalake(str(dest), table, mode='overwrite', schema_mode='overwrite')

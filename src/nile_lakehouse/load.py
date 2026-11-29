@@ -25,14 +25,14 @@ def load_bronze() -> None:
             SELECT * EXCLUDE(filename,file_row_number),
               regexp_extract(filename, '[^/]+$') AS source_file,
               file_row_number AS source_row_number
-            FROM read_parquet('{trips_glob}', union_by_name = true, filename=true, file_row_number=true)
-            """
+            FROM read_parquet(?, union_by_name = true, filename=true, file_row_number=true)
+            """,[trips_glob]
         )
         con.execute(
             f"""
             CREATE OR REPLACE TABLE bronze.taxi_zones AS
-            SELECT * FROM read_csv_auto('{zones_csv}', header = true)
-            """
+            SELECT * FROM read_csv_auto(?, header = true)
+            """,[zones_csv]
         )
         trips = con.execute("SELECT count(*) FROM bronze.yellow_trips").fetchone()[0]
         zones = con.execute("SELECT count(*) FROM bronze.taxi_zones").fetchone()[0]

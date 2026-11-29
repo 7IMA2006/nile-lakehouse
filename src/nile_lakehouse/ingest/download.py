@@ -9,6 +9,9 @@ import argparse
 import re
 import hashlib
 import json
+import os
+import tempfile
+from pathlib import Path
 
 import requests
 
@@ -35,15 +38,26 @@ def fetch(url: str, dest, expected_sha256=None) -> dict:
         print(f"skip {dest.name} (existing, hash computed; pin verified={bool(expected_sha256)})")
         return {'url':url,'bytes':dest.stat().st_size,'sha256':digest,'pin_verified':bool(expected_sha256),'downloaded':False}
     print(f"downloading {url}")
-    partial=dest.with_suffix(dest.suffix+'.partial')
-    with requests.get(url,stream=True,timeout=120) as r:
-        r.raise_for_status()
-        with open(partial,'wb') as fh:
-            for chunk in r.iter_content(chunk_size=1<<20):fh.write(chunk)
+    # Unique private staging prevents concurrent downloads sharing/truncating bytes.
+    fd,stage=tempfile.mkstemp(prefix='.'+dest.name+'-',suffix='.partial',dir=dest.parent)
+    partial=Path(stage)
+    try:
+        with os.fdopen(fd,'wb') as fh, requests.get(url,stream=True,timeout=120) as r:
+            r.raise_for_status()
+            total=0
+            for chunk in r.iter_content(chunk_size=1<<20):
+                total+=len(chunk)
+                if total>2_000_000_000:raise ValueError('download exceeds 2 GB local safety budget')
+                fh.write(chunk)
+            fh.flush();os.fsync(fh.fileno())
         digest=checksum(partial)
         if expected_sha256 and digest!=expected_sha256:
-            raise ValueError('Downloaded file checksum mismatch; partial retained for inspection')
-        partial.replace(dest)
+            raise ValueError('Downloaded file checksum mismatch; final file untouched')
+        # Atomic no-clobber publication. A racing winner must be inspected,
+        # never overwritten by last-finisher-wins.
+        os.link(partial,dest)
+    finally:
+        partial.unlink(missing_ok=True)
     print(f"saved -> {dest}")
     return {'url':url,'bytes':dest.stat().st_size,'sha256':digest,'pin_verified':bool(expected_sha256),'downloaded':True}
 

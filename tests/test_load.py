@@ -32,3 +32,13 @@ def test_zone_load_failure_cannot_half_replace_bronze(tmp_path,monkeypatch):
     with duckdb.connect(str(db)) as c:
         assert c.execute('select count(*) from bronze.yellow_trips').fetchone()[0]==2
         assert c.execute('select count(*) from bronze.taxi_zones').fetchone()[0]>0
+
+
+def test_quoted_operator_paths_are_data_not_sql(tmp_path,monkeypatch):
+    import nile_lakehouse.load as mod
+    bronze=tmp_path/"operator's bronze";bronze.mkdir();db=tmp_path/'lake.db'
+    monkeypatch.setattr(mod,'BRONZE_DIR',bronze);monkeypatch.setattr(mod,'DUCKDB_PATH',db)
+    generate_trips(rows=2).write_parquet(bronze/'yellow_tripdata_2025-01.parquet')
+    generate_zones().write_csv(bronze/'taxi_zone_lookup.csv')
+    mod.load_bronze()
+    with duckdb.connect(str(db)) as c:assert c.execute('select count(*) from bronze.yellow_trips').fetchone()[0]==2

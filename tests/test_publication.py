@@ -67,3 +67,13 @@ def test_failed_pointer_replace_preserves_previous_bundle(tmp_path,monkeypatch):
     with pytest.raises(OSError):publish_bundle(db,root)
     assert json.loads((root/'current.json').read_text())==first
     assert sorted(p.name for p in root.iterdir())==sorted([first['run_id'],'current.json'])
+
+
+def test_unusual_table_path_rejected_without_advancing_pointer(tmp_path):
+    db=tmp_path/'db';make_db(db);root=tmp_path/'published'
+    first=publish_bundle(db,root)
+    with duckdb.connect(str(db)) as c:
+        c.execute('create table bronze."../../escape" as select 1 as id')
+    with pytest.raises(ValueError,match='Unsupported table'):publish_bundle(db,root)
+    assert json.loads((root/'current.json').read_text())==first
+    assert sorted(p.name for p in root.iterdir())==sorted([first['run_id'],'current.json'])

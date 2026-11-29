@@ -3,14 +3,18 @@ name: ci
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   pipeline:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.11"
           cache: pip
@@ -26,3 +30,10 @@ jobs:
         run: PYTHONPATH=src pytest tests/ -q
       - name: Materialize Dagster assets with quality gates and Delta snapshots
         run: PYTHONPATH=src python -m nile_lakehouse.orchestration
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - run: docker build -t nile-lakehouse-local .
+      - run: docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=768m nile-lakehouse-local
